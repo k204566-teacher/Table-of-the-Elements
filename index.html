@@ -150,7 +150,7 @@ button:focus-visible{outline:4px solid #ffd45e;outline-offset:3px}
   <button class="ib" id="btnSnd" aria-label="音效開關"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M5 11h5l7-6v20l-7-6H5z" fill="#6b3e26"/><path id="sndW" d="M21 10a7 7 0 0 1 0 10M24 6a12 12 0 0 1 0 18" fill="none" stroke="#6b3e26" stroke-width="3" stroke-linecap="round"/></svg></button>
   <button class="ib" id="btnHome" aria-label="回主畫面"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M4 15 L15 5 L26 15 M8 12 V26 H22 V12" fill="none" stroke="#6b3e26" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/><rect x="12.5" y="18" width="5" height="8" fill="#e0577f"/></svg></button>
  </div>
- <div id="say" class="panel hide"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><use href="#owlFace"/></svg><p id="sayT"></p></div>
+ <div id="say" class="panel hide"><svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><use id="sayFace" href="#owlFace"/></svg><p id="sayT"></p></div>
 </section>
 
 <!-- 共用：角色圖示 -->
@@ -196,7 +196,7 @@ button:focus-visible{outline:4px solid #ffd45e;outline-offset:3px}
   <div>
    <h2>怎麼玩</h2>
    <ol class="how">
-    <li><span><b>點地板</b>，小鈉就會走過去；點左上角小地圖也可以。</span></li>
+    <li><span><b>點地板</b>，小鈉就會走過去；點左上角小地圖也可以。沙發、餐桌上的餅乾、洗手台和咕咕博士也都能點點看。</span></li>
     <li><span><b>點寶箱</b>，走到寶箱前打開「元素鎖」。</span></li>
     <li><span>把右邊字卡<b>拖到左邊格子</b>（或先點字卡、再點格子），由上而下排好每個元素的中文名稱和符號，全部放好後按<b>「拔鎖」</b>。放錯的會變紅色並退回原位。</span></li>
     <li><span>集齊 4 張數字卡後，到<b>大門</b>輸入密碼。數字的順序，就藏在門上的寶石裡。</span></li>
@@ -334,6 +334,19 @@ button:focus-visible{outline:4px solid #ffd45e;outline-offset:3px}
  </div>
 </section>
 
+<!-- ===== 博士對話框 ===== -->
+<style>
+#talk{background:rgba(74,42,24,.12);cursor:pointer}
+.tb{position:absolute;left:130px;right:130px;bottom:24px;min-height:178px;display:flex;gap:22px;align-items:center;padding:20px 30px 20px 20px;background:var(--cream);border:6px solid var(--choc);border-radius:30px;box-shadow:0 10px 0 var(--choc2),0 20px 40px rgba(60,20,10,.3)}
+.tb svg{width:124px;height:124px;flex:none;border-radius:50%}
+.tb .nm{display:inline-block;font:400 22px Huninn,sans-serif;color:#fff;padding:2px 18px;border-radius:999px;margin-bottom:8px}
+.tb p{margin:0;font:400 25px/1.55 Huninn,sans-serif;min-height:78px}
+.tb .tc{position:absolute;right:26px;top:14px;font:400 16px Huninn,sans-serif;color:#9a7554}
+.tb .nx{position:absolute;right:28px;bottom:12px;font:400 17px Huninn,sans-serif;color:#9a7554;animation:blink 1.1s infinite}
+@keyframes blink{50%{opacity:.25}}
+</style>
+<section id="talk" class="ov"><div class="tb"><svg id="tkPic" viewBox="0 0 64 64" aria-hidden="true"><use id="tkFace" href="#owlFace"/></svg><div style="flex:1"><span class="nm" id="tkName">咕咕博士</span><p id="tkT"></p></div><span class="tc" id="tkCnt"></span><span class="nx">點一下繼續 ▶</span></div></section>
+
 <!-- ===== 確認對話框 ===== -->
 <style>
 #dlg .sheet{left:330px;top:250px;width:540px;height:300px;padding:34px;text-align:center}
@@ -418,10 +431,10 @@ $('#btnHome').onclick=()=>{sfx.tap();G.busy=true;ov('dlg',true)};
 $('#dlgNo').onclick=()=>{ov('dlg',false);G.busy=false};
 $('#dlgYes').onclick=()=>{ov('dlg',false);goHome()};
 $('#btnBack').onclick=()=>{sfx.tap();ov('clear',false);goHome()};
-function goHome(){G.run=false;G.busy=false;['pz','kp','intro'].forEach(i=>ov(i,false));screen('title');showBest()}
+function goHome(){G.run=false;G.busy=false;clearTimeout(G.sitT);if(TK){clearInterval(TK.typing);TK=null}['pz','kp','intro','talk'].forEach(i=>ov(i,false));screen('title');showBest()}
 
 let sayTimer=0;
-function say(t,ms=6500){$('#sayT').textContent=t;$('#say').classList.remove('hide');clearTimeout(sayTimer);if(ms)sayTimer=setTimeout(()=>$('#say').classList.add('hide'),ms)}
+function say(t,ms=6500,who){$('#sayFace').setAttribute('href',who==='kid'?'#kidFace':'#owlFace');$('#sayT').textContent=t;$('#say').classList.remove('hide');clearTimeout(sayTimer);if(ms)sayTimer=setTimeout(()=>$('#say').classList.add('hide'),ms)}
 
 /* ================================================================
    Three.js 3D 場景
@@ -601,21 +614,32 @@ function buildRoom1(){
  cyl(.8,.8,.1,'#c98a4b',-2.3,.55,.6);cyl(.12,.25,.5,'#a0683a',-2.3,.25,.6);
  cyl(.17,.12,.16,'#ff7fa8',-2.15,.68,.55,SCN,14);sph(.17,'#fffaf2',-2.15,.8,.55,SCN,12);sph(.05,'#e8524f',-2.15,.97,.55,SCN,8);cyl(.1,.1,.1,'#ffffff',-2.6,.65,.75,SCN,12);
  O(-3.15,-.25,-1.45,1.45,'#c98a4b');
- // 深色沙發（照片左側）
- box(3.2,.45,1.0,'#4b4a57',-2.3,.32,3.55);box(3.2,.95,.3,'#4b4a57',-2.3,.72,4.0);box(.3,.7,1.0,'#4b4a57',-3.85,.5,3.55);box(.3,.7,1.0,'#4b4a57',-.75,.5,3.55);
- [-3.1,-2.3,-1.5].forEach((x,i)=>box(.7,.18,.75,['#5c5b6a','#5c5b6a','#5c5b6a'][i],x,.63,3.5));
- const pl1=box(.5,.5,.14,'#ff9dbd',-3.3,.95,3.78);pl1.rotation.x=-.3;const pl2=box(.5,.5,.14,'#8fe0c2',-1.3,.95,3.78);pl2.rotation.x=-.3;
- O(-4.0,3.05,-.6,4.15,'#4b4a57');
+ // 深色沙發：放在茶几右邊、面向電視（可以坐下）
+ const sofa=new THREE.Group();sofa.position.set(-.3,0,.6);sofa.rotation.y=-Math.PI/2;SCN.add(sofa);
+ box(3.2,.45,1.0,'#4b4a57',0,.32,0,sofa);box(3.2,.95,.3,'#4b4a57',0,.72,-.45,sofa);box(.3,.7,1.0,'#4b4a57',-1.55,.5,0,sofa);box(.3,.7,1.0,'#4b4a57',1.55,.5,0,sofa);
+ [-.8,0,.8].forEach(x=>box(.7,.18,.75,'#5c5b6a',x,.63,.02,sofa));
+ const pl1=box(.5,.5,.14,'#ff9dbd',-1.0,.95,-.22,sofa);pl1.rotation.x=-.3;const pl2=box(.5,.5,.14,'#8fe0c2',1.0,.95,-.22,sofa);pl2.rotation.x=-.3;
+ O(-.8,-1.1,.3,2.3,'#4b4a57');
+ sofa.userData.act=()=>actSofa();clickables.push(sofa);w.sofa={seat:{x:-.42,z:.6},app:{x:-.3,z:2.95}};
  // 餐桌椅（照片右下）
- cyl(.9,.9,.1,'#d9a66c',3.4,.92,2.2);cyl(.12,.14,.86,'#a0683a',3.4,.45,2.2);cyl(.4,.45,.06,'#a0683a',3.4,.03,2.2);
- cyl(.3,.24,.12,'#fffaf2',3.3,1.03,2.1,SCN,16);sph(.12,'#e8524f',3.25,1.12,2.05,SCN,10);sph(.12,'#ffd45e',3.42,1.12,2.15,SCN,10);
+ const dn=new THREE.Group();SCN.add(dn);
+ cyl(.9,.9,.1,'#d9a66c',3.4,.92,2.2,dn);cyl(.12,.14,.86,'#a0683a',3.4,.45,2.2,dn);cyl(.4,.45,.06,'#a0683a',3.4,.03,2.2,dn);
+ cyl(.34,.26,.08,'#fffaf2',3.35,1.01,2.15,dn,20);
+ w.cookies=[[-.13,-.06,0],[.13,-.08,.3],[0,.13,.6]].map(([dx,dz,ry])=>{const c=new THREE.Group();c.position.set(3.35+dx,1.08,2.15+dz);c.rotation.y=ry;dn.add(c);
+  cyl(.13,.13,.045,'#d49352',0,0,0,c,18);[[.05,.02],[-.05,.04],[0,-.06],[-.03,-.02]].forEach(([a,b])=>sph(.022,'#4a2a18',a,.024,b,c,6));return c});
+ dn.userData.act=()=>actCookie();clickables.push(dn);w.din={x:3.4,z:2.2,app:{x:3.4,z:3.6}};
  [[2.15,2.55,1.2],[4.6,1.85,-1.9]].forEach(([x,z,r])=>{const c=new THREE.Group();c.position.set(x,0,z);c.rotation.y=r;SCN.add(c);box(.6,.08,.6,'#a0683a',0,.55,0,c);[[-.25,-.25],[.25,-.25],[-.25,.25],[.25,.25]].forEach(([a,b])=>box(.06,.55,.06,'#6b3e26',a,.27,b,c));box(.6,.08,.06,'#6b3e26',0,1.25,-.27,c);[-.2,0,.2].forEach(a=>box(.04,.66,.04,'#6b3e26',a,.92,-.27,c))});
  O(1.75,1.2,5.0,3.0,'#d9a66c');
  // 吊燈
  // 右牆：廚房流理台
- box(1.1,.95,3.8,'#f4e8d4',7.45,.475,-.1);box(1.2,.08,3.9,'#fbf6ee',7.42,.99,-.1);
- [-1.2,0,1.2].forEach(z=>{box(.04,.7,1.1,'#e6d6bd',6.88,.45,z-.1);sph(.04,'#b97a43',6.84,.7,z+.3,SCN,6)});
- box(.6,.04,.8,'#9aa3ad',7.45,1.03,.7);const fc=cyl(.03,.03,.4,'#c9ccd2',7.85,1.2,.7,SCN,8);box(.3,.04,.04,'#c9ccd2',7.72,1.38,.7);
+ const kt=new THREE.Group();SCN.add(kt);
+ box(1.1,.95,3.8,'#f4e8d4',7.45,.475,-.1,kt);box(1.2,.08,3.9,'#fbf6ee',7.42,.99,-.1,kt);
+ [-1.2,0,1.2].forEach(z=>{box(.04,.7,1.1,'#e6d6bd',6.88,.45,z-.1,kt);sph(.04,'#b97a43',6.84,.7,z+.3,kt,6)});
+ box(.6,.04,.8,'#9aa3ad',7.45,1.03,.7,kt);cyl(.03,.03,.4,'#c9ccd2',7.85,1.2,.7,kt,8);box(.3,.04,.04,'#c9ccd2',7.72,1.38,.7,kt);
+ const water=cyl(.035,.05,.34,new THREE.MeshLambertMaterial({color:'#8fd3ff',transparent:true,opacity:.7}),7.58,1.2,.7,kt,10);water.visible=false;
+ const bub=new THREE.Group();kt.add(bub);bub.visible=false;
+ for(let i=0;i<7;i++)sph(.05,new THREE.MeshLambertMaterial({color:'#ffffff',transparent:true,opacity:.8}),7.25+Math.random()*.4,1.1,.45+Math.random()*.5,bub,8);
+ kt.userData.act=()=>actSink();clickables.push(kt);w.sink={app:{x:6.3,z:.7},water,bub};
  box(.9,.5,1.3,'#d8dde3',7.55,3.0,-.9);box(.45,1.0,.6,'#d8dde3',7.75,3.7,-.9);
  box(.3,.06,2.2,'#b97a43',7.85,2.4,1.0);
  const glass=new THREE.MeshLambertMaterial({color:'#e8f6ff',transparent:true,opacity:.45});
@@ -676,7 +700,7 @@ function face(x,z){player.yaw=Math.atan2(x-player.g.position.x,z-player.g.positi
 
 /* ---------- 點擊 ---------- */
 function tap3D(e){
- if(G.busy||!G.run)return;
+ if(G.busy||!G.run||player.pose)return;
  const r=R.domElement.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
  RAY.setFromCamera(v,CAM);
  for(const h of RAY.intersectObjects(clickables,true)){let o=h.object;while(o&&!o.userData.act)o=o.parent;if(o){sfx.tap();o.userData.act();return}}
@@ -684,8 +708,50 @@ function tap3D(e){
 }
 function actChest(ch){walkTo(ch.app.x,ch.app.z,()=>{face(ch.x,ch.z);if(ch.solved){say(`${COL[ch.c].n}寶箱已經打開了，裡面的數字是 ${G.codes[ch.c]}。`,3500);return}setTimeout(()=>openPuzzle(ch),220)})}
 function actDoor(){walkTo(W.door.app.x,W.door.app.z,()=>{face(0,-6);setTimeout(openKeypad,220)})}
-const OWL_TIPS=['咕咕！同一族的元素，最外層電子數一樣，所以化學性質很像。','鹼金屬一碰到水就會劇烈反應，鈉放進水裡會滋滋亂跑喔！','鹵素的「鹵」是鹽的意思，氯和鈉結合就是食鹽 NaCl。','惰性氣體很「懶」，幾乎不和別人反應；霓虹燈裡就有氖。','鎂燃燒時會發出刺眼的白光，以前拍照的閃光燈就用它。','提示：大門上的寶石顏色，就是輸入數字的順序。','碘酒可以消毒傷口；碘溶在酒精裡是棕色的。'];
-let owlI=0;function actOwl(){say('咕咕博士：'+OWL_TIPS[owlI++%OWL_TIPS.length],6000);anims.push({t:0,d:.6,f:k=>{W.owl.position.y=3.01+Math.sin(k*Math.PI)*.35}})}
+/* ---------- 房間小互動：沙發、餅乾、洗手台、咕咕博士 ---------- */
+function resetPose(){const P=player;P.pose=null;P.legs.forEach(l=>l.rotation.x=0);P.arms.forEach((a,i)=>{a.rotation.x=0;a.rotation.z=i?.2:-.2});P.g.position.y=0;P.b.position.y=0;P.head.rotation.x=0}
+function actSofa(){walkTo(W.sofa.app.x,W.sofa.app.z,()=>{if(G.busy)return;
+ const P=player,sx=P.g.position.x,sz=P.g.position.z,t=W.sofa.seat;G.busy=true;P.pose='sit';P.yaw=-Math.PI/2;
+ anims.push({t:0,d:.7,f:k=>{P.g.position.x=sx+(t.x-sx)*k;P.g.position.z=sz+(t.z-sz)*k;P.g.position.y=.3*k+Math.sin(k*Math.PI)*.45;P.legs.forEach(l=>l.rotation.x=-1.5*k)},
+  done:()=>{P.arms.forEach(a=>a.rotation.x=-.45);tone(330,.15,'sine',.1);say('呼～沙發好軟，休息一下下……',4500,'kid');G.sitT=setTimeout(standUp,10000)}})})}
+function standUp(){const P=player;if(!P||P.pose!=='sit')return;const a=W.sofa.app,t=W.sofa.seat;
+ anims.push({t:0,d:.7,f:k=>{P.g.position.x=t.x+(a.x-t.x)*k;P.g.position.z=t.z+(a.z-t.z)*k;P.g.position.y=.3*(1-k)+Math.sin(k*Math.PI)*.45;P.legs.forEach(l=>l.rotation.x=-1.5*(1-k))},
+  done:()=>{resetPose();P.yaw=0;G.busy=false;say('該工作了！',4000,'kid')}})}
+const EAT=['咔滋咔滋！薑餅屋的餅乾好香！','巧克力豆餅乾……再吃一片就好。','吃光了！嗯……該認真解謎了。'];
+function crunch(){[0,.09,.18,.3].forEach(d=>tone(140+Math.random()*90,.06,'square',.06,d))}
+function actCookie(){walkTo(W.din.app.x,W.din.app.z,()=>{face(W.din.x,W.din.z);
+ if(G.busy)return;const ck=W.cookies.find(c=>c.visible&&!c.userData.taken);if(!ck){say('盤子空了，一片餅乾都不剩。',3000,'kid');return}
+ ck.userData.taken=1;const P=player,st=ck.position.clone(),hp=new THREE.Vector3();P.pose='eat';G.busy=true;
+ anims.push({t:0,d:1.1,f:k=>{P.arms[1].rotation.x=-2.3*(k<.7?Math.sin(Math.min(1,k/.45)*Math.PI/2):(1-k)/.3);
+   P.head.getWorldPosition(hp);hp.y-=.18;ck.position.lerpVectors(st,hp,Math.min(1,k/.5));ck.scale.setScalar(k<.55?1:Math.max(.01,1-(k-.55)/.25));
+   if(k>.55)P.head.rotation.x=Math.sin(k*40)*.06},
+  done:()=>{ck.visible=false;crunch();resetPose();G.busy=false;G.eat++;say(EAT[Math.min(G.eat,3)-1],4000,'kid')}})})}
+const WASH=['洗洗手～做實驗前要先把手洗乾淨！','再洗一次，指縫也要搓乾淨……'];
+function actSink(){walkTo(W.sink.app.x,W.sink.app.z,()=>{if(G.busy)return;const P=player;P.yaw=Math.PI/2;P.pose='wash';G.busy=true;W.sink.water.visible=W.sink.bub.visible=true;
+ [0,.2,.45,.7,1,1.3,1.6].forEach(d=>tone(1400+Math.random()*900,.08,'sine',.03,d));
+ anims.push({t:0,d:2.4,f:k=>{const s=Math.sin(k*42)*.25;P.arms[0].rotation.x=-1.2+s;P.arms[1].rotation.x=-1.2-s;P.arms[0].rotation.z=.5;P.arms[1].rotation.z=-.5;
+   W.sink.bub.children.forEach((b,i)=>{const q=(k*2.2+i/7)%1;b.position.y=1.08+q*.55;b.scale.setScalar(.5+q*1.2);b.material.opacity=.85*(1-q)})},
+  done:()=>{W.sink.water.visible=W.sink.bub.visible=false;resetPose();G.busy=false;G.wash++;say(G.wash>=3?'手已經很乾淨了':WASH[G.wash-1],4000,'kid')}})})}
+/* 咕咕博士對話：最多 5 次，第 5 次催主角快解謎 */
+const CHATS=[
+ [['kid','咕咕博士！你為什麼把我關在糖果屋裡？'],['owl','咕咕～別緊張。我只是想看看見習化學家的實力。'],['owl','四個角落的寶箱各藏一張數字卡，集齊了就能打開大門。']],
+ [['kid','寶箱上的元素鎖要怎麼解？'],['owl','每個寶箱考一個「族」。同一族的元素排在週期表的同一直行，由上而下照週期排好就對了。'],['owl','紅色考 1A、綠色考 2A、藍色考 7A、黑色考 8A。全部放好再拔鎖！']],
+ [['kid','可是 1A 和 2A 我老是搞混……'],['owl','1A 除了氫都是鹼金屬，鈉丟進水裡會滋滋亂跑；2A 是鹼土金屬，鈣就在你的骨頭和牙齒裡。'],['owl','7A 是鹵素，氯和鈉合起來就是食鹽；8A 是惰性氣體，懶得跟別人反應，霓虹燈裡的氖就是。'],['kid','記住了！']],
+ [['kid','拿到四張數字卡之後呢？'],['owl','大門拱頂上有四顆寶石，由左到右亮著。照寶石的顏色把數字排好，門就會開。'],['kid','原來寶石就是提示！']],
+ [['owl','咕咕！你已經跟我聊第五次了，時間可是一直在走喔！'],['owl','快去解謎！再聊下去，分數都要被扣光啦！'],['kid','是、是！我馬上去！']]];
+const CHAT_AFTER=[['owl','（博士把頭轉過去，假裝睡著了）……咕。'],['owl','快去解謎！']];
+let TK=null;
+function actOwl(){walkTo(4.6,-4.45,()=>{if(G.busy)return;face(4.6,-5.65);const n=G.chat++;TK={lines:n<CHATS.length?CHATS[n]:CHAT_AFTER,i:0,n:Math.min(n+1,5),typing:0};G.busy=true;$('#say').classList.add('hide');ov('talk',true);showLine()})}
+function showLine(){const [who,t]=TK.lines[TK.i],o=who==='owl';
+ $('#tkFace').setAttribute('href',o?'#owlFace':'#kidFace');$('#tkPic').style.background=o?'#e3f4ec':'#ffe7ef';
+ $('#tkName').textContent=o?'咕咕博士':'小鈉';$('#tkName').style.background=o?'#4fbf98':'var(--pink)';$('#tkCnt').textContent=`對話 ${TK.n}/5`;
+ if(o)anims.push({t:0,d:.45,f:k=>{W.owl.position.y=3.01+Math.sin(k*Math.PI)*.25}});
+ const p=$('#tkT');let c=0;clearInterval(TK.typing);p.textContent='';tone(o?520:700,.05,'triangle',.08);
+ TK.full=t;TK.typing=setInterval(()=>{c++;p.textContent=t.slice(0,c);if(c>=t.length){clearInterval(TK.typing);TK.typing=0}},32)}
+$('#talk').addEventListener('click',()=>{if(!TK)return;
+ if(TK.typing){clearInterval(TK.typing);TK.typing=0;$('#tkT').textContent=TK.full;return}
+ TK.i++;if(TK.i<TK.lines.length){showLine();return}
+ ov('talk',false);TK=null;G.busy=false});
 
 /* ---------- 迴圈 ---------- */
 function loop(){
@@ -699,8 +765,8 @@ function loop(){
  const walking=!!(P.path&&P.path.length);
  let dy=P.yaw-P.g.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));P.g.rotation.y+=dy*Math.min(1,dt*12);
  const sw=walking?Math.sin(P.ph):0;
- P.legs[0].rotation.x=sw*.7;P.legs[1].rotation.x=-sw*.7;P.arms[0].rotation.x=-sw*.8;P.arms[1].rotation.x=sw*.8;
- P.b.position.y=walking?Math.abs(Math.sin(P.ph))*.09:Math.sin(T*2.2)*.02;P.head.rotation.z=walking?0:Math.sin(T*1.3)*.05;
+ if(!P.pose){P.legs[0].rotation.x=sw*.7;P.legs[1].rotation.x=-sw*.7;P.arms[0].rotation.x=-sw*.8;P.arms[1].rotation.x=sw*.8;
+ P.b.position.y=walking?Math.abs(Math.sin(P.ph))*.09:Math.sin(T*2.2)*.02;P.head.rotation.z=walking?0:Math.sin(T*1.3)*.05}
  if(marker.material.opacity>0){marker.scale.setScalar(1+Math.sin(T*6)*.12)}
  W.chests.forEach((c,i)=>{if(c.sp.visible){c.sp.position.y=1.85+Math.sin(T*2.5+i)*.12;c.sp.material.rotation=Math.sin(T*1.5+i)*.3}});
  W.owl.rotation.y=Math.sin(T*.7)*.5;
@@ -733,7 +799,7 @@ function drawMini(){if(!miniBg)return;MX.clearRect(0,0,MW,MH);MX.drawImage(miniB
  MX.fillStyle='#fff';MX.beginPath();MX.arc(px,py,12,0,7);MX.fill();MX.fillStyle='#ff7fa8';MX.beginPath();MX.arc(px,py,8,0,7);MX.fill()}
 let mpd=null;
 MC.addEventListener('pointerdown',e=>{mpd={x:e.clientX,y:e.clientY}});
-MC.addEventListener('pointerup',e=>{if(!mpd||G.busy||!G.run)return;const r=MC.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*16.8-8.4,z=(e.clientY-r.top)/r.height*12.8-6.4;mpd=null;
+MC.addEventListener('pointerup',e=>{if(!mpd||G.busy||!G.run||player.pose)return;const r=MC.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*16.8-8.4,z=(e.clientY-r.top)/r.height*12.8-6.4;mpd=null;
  const ch=W.chests.find(c=>Math.hypot(c.x-x,c.z-z)<.9);if(ch){actChest(ch);return}if(Math.abs(x)<1.4&&z<-5.3){actDoor();return}sfx.tap();walkTo(x,z)});
 
 /* ---------- HUD 數字卡 ---------- */
@@ -747,7 +813,7 @@ function startLevel(n){
  const L=LEVELS[n-1];if(!L||!L.ready){say('這間房間還在準備中！');return}
  if(!init3D())return;
  SCN=new THREE.Scene();clickables=[];anims=[];
- G.lv=L;G.got={};G.busy=false;
+ G.lv=L;G.got={};G.busy=false;G.chat=0;G.eat=0;G.wash=0;clearTimeout(G.sitT);
  let code;do{G.codes={};CHEST_ORDER.forEach(c=>G.codes[c]=Math.floor(Math.random()*10));code=L.doorOrder.map(c=>G.codes[c]).join('')}while(code===G.lastCode);G.lastCode=code;
  W=L.build();buildGrid();buildMini();
  player=makeKid();player.g.position.set(W.spawn.x,0,W.spawn.z);player.yaw=0;player.g.rotation.y=0;SCN.add(player.g);
@@ -913,7 +979,7 @@ fit();
 (document.fonts&&document.fonts.load?Promise.all([document.fonts.load('30px Huninn','鿬鿫'),document.fonts.load('30px "Noto Sans TC"','鿬鿫')]).catch(()=>{}):Promise.resolve()).then(glyphCheck);
 addEventListener('keydown',e=>{if($('#kp').classList.contains('on')){if(/^[0-9]$/.test(e.key)&&entry.length<4){entry.push(+e.key);drawDisp()}else if(e.key==='Backspace'){entry.pop();drawDisp()}else if(e.key==='Enter')tryCode()}});
 // 測試用掛鉤
-window.__G={G,LEVELS,get W(){return W},get P(){return player},startLevel,scoreOf};
+window.__G={G,LEVELS,get W(){return W},get P(){return player},startLevel,scoreOf,act:{sofa:()=>actSofa(),cookie:()=>actCookie(),sink:()=>actSink(),owl:()=>actOwl()}};
 }
 </script>
 </body>
